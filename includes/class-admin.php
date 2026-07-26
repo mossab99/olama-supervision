@@ -5,6 +5,8 @@ if (!defined('ABSPATH')) {
 }
 
 class Olama_Supervision_Admin extends Olama_School_Admin {
+    use Olama_Supervision_Admin_Methods;
+
     public function __construct() {
         add_action('admin_menu', array($this, 'register_menu'), 30);
         add_action('admin_enqueue_scripts', array($this, 'enqueue_assets'));
@@ -97,7 +99,7 @@ class Olama_Supervision_Admin extends Olama_School_Admin {
                     'analytics' => 'supervision-analytics.php',
                     'lesson_planner' => 'lesson-planner.php',
                 );
-                include OLAMA_SCHOOL_PATH . 'includes/admin-views/' . $views[$active_tab];
+                include OLAMA_SUPERVISION_PATH . 'admin-views/' . $views[$active_tab];
                 ?>
             </div>
         </div>
@@ -106,6 +108,8 @@ class Olama_Supervision_Admin extends Olama_School_Admin {
 }
 
 class Olama_Supervision_Lesson_Planner_Ajax extends Olama_School_Ajax_Handlers {
+    use Olama_Supervision_Lesson_Planner_Ajax_Methods;
+
     public function __construct() {
         add_action('wp_ajax_olama_lp_get_units', array($this, 'lp_get_units'));
         add_action('wp_ajax_olama_lp_get_timeline_lessons', array($this, 'lp_get_timeline_lessons'));
