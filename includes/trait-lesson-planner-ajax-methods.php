@@ -71,6 +71,7 @@ trait Olama_Supervision_Lesson_Planner_Ajax_Methods
             $subjects = $wpdb->get_results($wpdb->prepare(
                 "SELECT DISTINCT s.* FROM {$wpdb->prefix}olama_subjects s 
                  INNER JOIN {$wpdb->prefix}olama_teacher_assignments ta ON s.id = ta.subject_id 
+                 INNER JOIN {$wpdb->prefix}olama_sections sec ON ta.section_id = sec.id AND ta.academic_year_id = sec.academic_year_id
                  WHERE ta.teacher_id = %d AND ta.grade_id = %d AND ta.section_id = %d 
                  ORDER BY s.subject_name",
                 $current_user_id,

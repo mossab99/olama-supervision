@@ -52,7 +52,7 @@ class Olama_School_Lesson_Planner
                     s.subject_name, 
                     g.grade_name, 
                     sec.section_name, 
-                    u.display_name AS teacher_name,
+                    COALESCE(u.display_name, employee.full_name) AS teacher_name,
                     cu.unit_name,
                     cl.lesson_title AS curriculum_lesson_title
                 FROM $table lp
@@ -60,6 +60,7 @@ class Olama_School_Lesson_Planner
                 LEFT JOIN {$wpdb->prefix}olama_grades g ON lp.grade_id = g.id
                 LEFT JOIN {$wpdb->prefix}olama_sections sec ON lp.section_id = sec.id
                 LEFT JOIN {$wpdb->users} u ON lp.teacher_id = u.ID
+                LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON lp.teacher_employee_id = employee.employee_id
                 LEFT JOIN {$wpdb->prefix}olama_curriculum_units cu ON lp.unit_id = cu.id
                 LEFT JOIN {$wpdb->prefix}olama_curriculum_lessons cl ON lp.lesson_id = cl.id
                 WHERE $where_clause
@@ -93,7 +94,7 @@ class Olama_School_Lesson_Planner
                     s.subject_name, 
                     g.grade_name, 
                     sec.section_name, 
-                    u.display_name AS teacher_name,
+                    COALESCE(u.display_name, employee.full_name) AS teacher_name,
                     cu.unit_name,
                     cl.lesson_title AS curriculum_lesson_title
                 FROM $table lp
@@ -101,6 +102,7 @@ class Olama_School_Lesson_Planner
                 LEFT JOIN {$wpdb->prefix}olama_grades g ON lp.grade_id = g.id
                 LEFT JOIN {$wpdb->prefix}olama_sections sec ON lp.section_id = sec.id
                 LEFT JOIN {$wpdb->users} u ON lp.teacher_id = u.ID
+                LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON lp.teacher_employee_id = employee.employee_id
                 LEFT JOIN {$wpdb->prefix}olama_curriculum_units cu ON lp.unit_id = cu.id
                 LEFT JOIN {$wpdb->prefix}olama_curriculum_lessons cl ON lp.lesson_id = cl.id
             $where",
@@ -125,6 +127,7 @@ class Olama_School_Lesson_Planner
             'academic_year_id' => intval($data['academic_year_id']),
             'semester_id' => intval($data['semester_id']),
             'teacher_id' => intval($data['teacher_id']),
+            'teacher_employee_id' => sanitize_text_field($data['teacher_employee_id'] ?? ''),
             'subject_id' => intval($data['subject_id']),
             'grade_id' => intval($data['grade_id']),
             'section_id' => intval($data['section_id']),
@@ -152,6 +155,7 @@ class Olama_School_Lesson_Planner
             '%d', // academic_year_id
             '%d', // semester_id
             '%d', // teacher_id
+            '%s', // teacher_employee_id
             '%d', // subject_id
             '%d', // grade_id
             '%d', // section_id

@@ -26,12 +26,13 @@ class SupervisorVisitService
             [
                 'schedule_id' => intval($data['schedule_id']),
                 'supervisor_id' => intval($data['supervisor_id']),
+                'supervisor_employee_id' => sanitize_text_field($data['supervisor_employee_id'] ?? ''),
                 'visit_date' => sanitize_text_field($data['visit_date']),
                 'status' => 'planned',
                 'notes' => sanitize_textarea_field($data['notes'] ?? ''),
                 'created_at' => current_time('mysql')
             ],
-            ['%d', '%d', '%s', '%s', '%s', '%s']
+            ['%d', '%d', '%s', '%s', '%s', '%s', '%s']
         );
 
         return $inserted ? $wpdb->insert_id : false;
@@ -52,7 +53,8 @@ class SupervisorVisitService
              FROM {$wpdb->prefix}olama_supervisor_visits v
              JOIN {$wpdb->prefix}olama_schedule s ON v.schedule_id = s.id
              JOIN {$wpdb->prefix}olama_subjects sub ON s.subject_id = sub.id
-             JOIN {$wpdb->prefix}olama_teacher_assignments ta ON (s.section_id = ta.section_id AND s.subject_id = ta.subject_id)
+             JOIN {$wpdb->prefix}olama_sections sec ON s.section_id = sec.id
+             JOIN {$wpdb->prefix}olama_teacher_assignments ta ON (s.section_id = ta.section_id AND s.subject_id = ta.subject_id AND ta.academic_year_id = sec.academic_year_id)
              JOIN {$wpdb->prefix}olama_teachers t ON ta.teacher_id = t.id
              WHERE v.id = %d",
             $visit_id
@@ -97,14 +99,15 @@ class SupervisorVisitService
         global $wpdb;
 
         $sql = $wpdb->prepare(
-            "SELECT v.*, s.day_name, s.period_number, sub.subject_name, sec.section_name, g.grade_name, u.display_name as supervisor_name
+            "SELECT v.*, s.day_name, s.period_number, sub.subject_name, sec.section_name, g.grade_name, COALESCE(u.display_name, employee.full_name) as supervisor_name
              FROM {$wpdb->prefix}olama_supervisor_visits v
              JOIN {$wpdb->prefix}olama_schedule s ON v.schedule_id = s.id
              JOIN {$wpdb->prefix}olama_subjects sub ON s.subject_id = sub.id
              JOIN {$wpdb->prefix}olama_sections sec ON s.section_id = sec.id
              JOIN {$wpdb->prefix}olama_grades g ON sec.grade_id = g.id
-             JOIN {$wpdb->users} u ON v.supervisor_id = u.ID
-             JOIN {$wpdb->prefix}olama_teacher_assignments ta ON (s.section_id = ta.section_id AND s.subject_id = ta.subject_id)
+             LEFT JOIN {$wpdb->users} u ON v.supervisor_id = u.ID
+             LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON v.supervisor_employee_id = employee.employee_id
+             JOIN {$wpdb->prefix}olama_teacher_assignments ta ON (s.section_id = ta.section_id AND s.subject_id = ta.subject_id AND ta.academic_year_id = sec.academic_year_id)
              WHERE ta.teacher_id = %d AND v.status = 'planned' AND v.visit_date >= CURDATE()
              ORDER BY v.visit_date ASC
              LIMIT %d",
@@ -127,14 +130,15 @@ class SupervisorVisitService
         global $wpdb;
 
         $sql = $wpdb->prepare(
-            "SELECT v.*, s.day_name, s.period_number, sub.subject_name, sec.section_name, g.grade_name, u.display_name as supervisor_name
+            "SELECT v.*, s.day_name, s.period_number, sub.subject_name, sec.section_name, g.grade_name, COALESCE(u.display_name, employee.full_name) as supervisor_name
              FROM {$wpdb->prefix}olama_supervisor_visits v
              JOIN {$wpdb->prefix}olama_schedule s ON v.schedule_id = s.id
              JOIN {$wpdb->prefix}olama_subjects sub ON s.subject_id = sub.id
              JOIN {$wpdb->prefix}olama_sections sec ON s.section_id = sec.id
              JOIN {$wpdb->prefix}olama_grades g ON sec.grade_id = g.id
-             JOIN {$wpdb->users} u ON v.supervisor_id = u.ID
-             JOIN {$wpdb->prefix}olama_teacher_assignments ta ON (s.section_id = ta.section_id AND s.subject_id = ta.subject_id)
+             LEFT JOIN {$wpdb->users} u ON v.supervisor_id = u.ID
+             LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON v.supervisor_employee_id = employee.employee_id
+             JOIN {$wpdb->prefix}olama_teacher_assignments ta ON (s.section_id = ta.section_id AND s.subject_id = ta.subject_id AND ta.academic_year_id = sec.academic_year_id)
              WHERE ta.teacher_id = %d AND v.status = 'completed'
              ORDER BY v.visit_date DESC
              LIMIT %d",

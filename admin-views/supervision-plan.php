@@ -94,10 +94,11 @@ if ($selected_section_id && $selected_semester_id) {
 // Fetch existing visits for this section/semester to display in grid
 global $wpdb;
 $existing_visits = $wpdb->get_results($wpdb->prepare(
-    "SELECT v.*, s.day_name, s.period_number, u.display_name as supervisor_name 
+    "SELECT v.*, s.day_name, s.period_number, COALESCE(u.display_name, employee.full_name) as supervisor_name
      FROM {$wpdb->prefix}olama_supervisor_visits v
      JOIN {$wpdb->prefix}olama_schedule s ON v.schedule_id = s.id
-     JOIN {$wpdb->users} u ON v.supervisor_id = u.ID
+     LEFT JOIN {$wpdb->users} u ON v.supervisor_id = u.ID
+     LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON v.supervisor_employee_id = employee.employee_id
      WHERE s.section_id = %d AND s.semester_id = %d
      AND v.visit_date >= %s AND v.visit_date <= %s",
     $selected_section_id,

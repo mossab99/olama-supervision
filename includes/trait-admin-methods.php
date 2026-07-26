@@ -26,6 +26,7 @@ trait Olama_Supervision_Admin_Methods
                 check_admin_referer('olama_lesson_plan_nonce', 'olama_lesson_plan_nonce');
 
                 $plan_id = isset($_POST['plan_id']) ? intval($_POST['plan_id']) : 0;
+                $employee = null;
 
                 // Security check: Only allow owners or admins/supervisors to edit
                 if ($plan_id > 0) {
@@ -33,6 +34,11 @@ trait Olama_Supervision_Admin_Methods
                     $existing = Olama_School_Lesson_Planner::get_plan($plan_id, $is_admin_priv ? 0 : get_current_user_id());
                     if (!$existing) {
                         wp_die(__('You do not have permission to edit this lesson plan.', 'olama-school'));
+                    }
+                } else {
+                    $employee = Olama_Supervision_Employee_Identity::get_for_user(get_current_user_id(), true);
+                    if (is_wp_error($employee)) {
+                        wp_die(esc_html($employee->get_error_message()), '', array('response' => 403));
                     }
                 }
 
@@ -67,6 +73,7 @@ trait Olama_Supervision_Admin_Methods
                     'academic_year_id' => intval($_POST['academic_year_id']),
                     'semester_id' => intval($_POST['semester_id']),
                     'teacher_id' => ($plan_id > 0 && isset($existing)) ? $existing->teacher_id : get_current_user_id(),
+                    'teacher_employee_id' => ($plan_id > 0 && isset($existing)) ? $existing->teacher_employee_id : $employee['employee_id'],
                     'subject_id' => intval($_POST['subject_id']),
                     'grade_id' => intval($_POST['grade_id']),
                     'section_id' => intval($_POST['section_id']),

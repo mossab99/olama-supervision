@@ -14,21 +14,19 @@ $selected_semester_id = $active_semester ? intval($active_semester->id) : ($seme
 
 $grades = Olama_School_Grade::get_grades();
 
-// Get valid supervisors (users with supervisor role or specific capability)
-$supervisors = get_users(array(
-    'role__in' => array('supervisor', 'olama_supervisor', 'administrator', 'school_manager', 'editor'),
-    'number' => -1
-));
+// Require both an Olama Users capability and an active Core employee identity.
+$supervisors = Olama_Supervision_Employee_Identity::get_eligible_users(array('olama_access_supervision', 'olama_access_evaluation'));
 
 // Filter assignments
 $assignments = $wpdb->get_results($wpdb->prepare(
-    "SELECT a.*, u.display_name as supervisor_name, g.grade_name, s.subject_name
+    "SELECT a.*, COALESCE(u.display_name, employee.full_name) as supervisor_name, g.grade_name, s.subject_name
      FROM {$wpdb->prefix}olama_supervisor_assignments a
-     JOIN {$wpdb->users} u ON a.supervisor_id = u.ID
+     LEFT JOIN {$wpdb->users} u ON a.supervisor_id = u.ID
+     LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON a.supervisor_employee_id = employee.employee_id
      JOIN {$wpdb->prefix}olama_grades g ON a.grade_id = g.id
      LEFT JOIN {$wpdb->prefix}olama_subjects s ON a.subject_id = s.id
      WHERE a.academic_year_id = %d AND a.semester_id = %d
-     ORDER BY g.grade_name, u.display_name",
+     ORDER BY g.grade_name, supervisor_name",
     $active_year_id,
     $selected_semester_id
 ));
@@ -54,9 +52,14 @@ $assignments = $wpdb->get_results($wpdb->prepare(
                     <select name="supervisor_id" required style="width: 100%;">
                         <option value=""><?php _e('-- Select Supervisor --', 'olama-school'); ?></option>
                         <?php foreach ($supervisors as $s): ?>
-                            <option value="<?php echo $s->ID; ?>"><?php echo esc_html($s->display_name); ?></option>
+                            <option value="<?php echo esc_attr($s->ID); ?>"><?php echo esc_html($s->display_name . ' — ' . $s->olama_employee_id); ?></option>
                         <?php endforeach; ?>
                     </select>
+                    <?php if (!$supervisors): ?>
+                        <p class="description" style="color:#b45309;">
+                            <?php esc_html_e('No eligible supervisors were found. Grant Supervision and Evaluation access to an employee role in Olama Users.', 'olama-supervision'); ?>
+                        </p>
+                    <?php endif; ?>
                 </div>
 
                 <div style="margin-bottom: 15px;">

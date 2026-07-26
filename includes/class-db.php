@@ -16,6 +16,7 @@ class Olama_Supervision_DB {
             academic_year_id mediumint(9) NOT NULL,
             semester_id mediumint(9) NOT NULL,
             teacher_id bigint(20) UNSIGNED NOT NULL,
+            teacher_employee_id varchar(50) DEFAULT NULL,
             subject_id mediumint(9) NOT NULL,
             grade_id mediumint(9) NOT NULL,
             section_id mediumint(9) NOT NULL,
@@ -42,6 +43,7 @@ class Olama_Supervision_DB {
             PRIMARY KEY  (id),
             KEY year_semester (academic_year_id,semester_id),
             KEY teacher_id (teacher_id),
+            KEY teacher_employee_id (teacher_employee_id),
             KEY section_subject_date (section_id,subject_id,start_date)
         ) {$charset_collate};");
 
@@ -49,6 +51,7 @@ class Olama_Supervision_DB {
             id mediumint(9) NOT NULL AUTO_INCREMENT,
             schedule_id mediumint(9) NOT NULL,
             supervisor_id bigint(20) UNSIGNED NOT NULL,
+            supervisor_employee_id varchar(50) DEFAULT NULL,
             unit_id mediumint(9) DEFAULT NULL,
             lesson_id mediumint(9) DEFAULT NULL,
             visit_date date NOT NULL,
@@ -59,7 +62,8 @@ class Olama_Supervision_DB {
             PRIMARY KEY  (id),
             KEY schedule_id (schedule_id),
             KEY visit_date (visit_date),
-            KEY supervisor_id (supervisor_id)
+            KEY supervisor_id (supervisor_id),
+            KEY supervisor_employee_id (supervisor_employee_id)
         ) {$charset_collate};");
 
         dbDelta("CREATE TABLE {$wpdb->prefix}olama_supervisor_assignments (
@@ -67,14 +71,20 @@ class Olama_Supervision_DB {
             academic_year_id mediumint(9) NOT NULL,
             semester_id mediumint(9) NOT NULL,
             supervisor_id bigint(20) UNSIGNED NOT NULL,
+            supervisor_employee_id varchar(50) DEFAULT NULL,
             grade_id mediumint(9) NOT NULL,
             subject_id mediumint(9) DEFAULT NULL,
             created_at datetime DEFAULT CURRENT_TIMESTAMP NOT NULL,
             PRIMARY KEY  (id),
             KEY year_semester (academic_year_id,semester_id),
             KEY supervisor_id (supervisor_id),
+            KEY supervisor_employee_id (supervisor_employee_id),
             KEY grade_subject (grade_id,subject_id)
         ) {$charset_collate};");
+
+        if (class_exists('Olama_Supervision_Employee_Identity')) {
+            Olama_Supervision_Employee_Identity::synchronize_links(true);
+        }
     }
 
     public static function table_names() {

@@ -77,7 +77,7 @@ if (!empty($current_month_weeks)) {
 $selected_week_start = $_GET['week_start'] ?? $current_week_start;
 $selected_supervisor_id = !empty($_GET['supervisor_id']) ? intval($_GET['supervisor_id']) : 0;
 
-$supervisors = get_users(['role__in' => ['supervisor', 'olama_supervisor', 'administrator', 'school_manager', 'editor'], 'number' => -1]);
+$supervisors = Olama_Supervision_Employee_Identity::get_eligible_users('olama_access_supervision');
 
 // --- Section 1: Dashboard Top Weekly Plan Global Stats ---
 $week_stats_global = [
@@ -198,13 +198,14 @@ $sections = $wpdb->get_results($wpdb->prepare(
 $week_range = Olama_School_Helpers::get_week_range($selected_week_start);
 if ($week_range) {
     $visit_counts = $wpdb->get_results($wpdb->prepare(
-        "SELECT s.section_id, v.supervisor_id, u.display_name as supervisor_name, COUNT(*) as visit_count
+        "SELECT s.section_id, v.supervisor_id, COALESCE(u.display_name, employee.full_name) as supervisor_name, COUNT(*) as visit_count
          FROM {$wpdb->prefix}olama_supervisor_visits v
          JOIN {$wpdb->prefix}olama_schedule s ON v.schedule_id = s.id
-         JOIN {$wpdb->users} u ON v.supervisor_id = u.ID
+         LEFT JOIN {$wpdb->users} u ON v.supervisor_id = u.ID
+         LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON v.supervisor_employee_id = employee.employee_id
          WHERE v.visit_date BETWEEN %s AND %s
-         GROUP BY s.section_id, v.supervisor_id, u.display_name
-         ORDER BY u.display_name ASC",
+         GROUP BY s.section_id, v.supervisor_id, v.supervisor_employee_id, u.display_name, employee.full_name
+         ORDER BY supervisor_name ASC",
         $week_range['start'], $week_range['end']
     ));
 } else {
@@ -222,9 +223,10 @@ foreach ($visit_counts as $vc) {
 
 // Fetch Assignments for this semester
 $assignments_raw = $wpdb->get_results($wpdb->prepare(
-    "SELECT a.grade_id, a.subject_id, a.supervisor_id, u.display_name as supervisor_name
+    "SELECT a.grade_id, a.subject_id, a.supervisor_id, COALESCE(u.display_name, employee.full_name) as supervisor_name
      FROM {$wpdb->prefix}olama_supervisor_assignments a
-     JOIN {$wpdb->users} u ON a.supervisor_id = u.ID
+     LEFT JOIN {$wpdb->users} u ON a.supervisor_id = u.ID
+     LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON a.supervisor_employee_id = employee.employee_id
      WHERE a.academic_year_id = %d AND a.semester_id = %d",
     $active_year_id, $selected_semester_id
 ));
@@ -295,7 +297,7 @@ if ($sem_start && $sem_end) {
             <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 10px; border-left: 4px solid #10b981;">
                 <div style="font-size: 12px; opacity: 0.7; margin-bottom: 5px;"><?php _e('Avg. Evaluation Score', 'olama-school'); ?></div>
                 <div style="font-size: 28px; font-weight: 800; color: #10b981;">
-                    <?php echo number_format($week_stats_global['avg_score'], 1); ?>
+                    <?php echo number_format((float) $week_stats_global['avg_score'], 1); ?>
                 </div>
             </div>
             <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 10px; border-left: 4px solid #f59e0b;">

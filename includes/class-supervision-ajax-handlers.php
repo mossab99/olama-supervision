@@ -34,6 +34,11 @@ class Olama_School_Supervision_Ajax_Handlers
                 wp_send_json_error(__('Unauthorized.', 'olama-school'));
             }
 
+            $supervisor = Olama_Supervision_Employee_Identity::get_for_user(get_current_user_id(), true);
+            if (is_wp_error($supervisor)) {
+                wp_send_json_error($supervisor->get_error_message());
+            }
+
             $schedule_id = intval($data['schedule_id']);
             $raw_visit_date = sanitize_text_field($data['visit_date']);
             $visit_date = date('Y-m-d', strtotime($raw_visit_date));
@@ -66,6 +71,7 @@ class Olama_School_Supervision_Ajax_Handlers
             $visit_data = [
                 'schedule_id' => $schedule_id,
                 'supervisor_id' => get_current_user_id(),
+                'supervisor_employee_id' => $supervisor['employee_id'],
                 'visit_date' => $visit_date,
                 'notes' => $data['notes'] ?? ''
             ];
@@ -163,6 +169,11 @@ class Olama_School_Supervision_Ajax_Handlers
 
         if (!$visit) {
             wp_send_json_error(__('Visit not found.', 'olama-school'));
+        }
+
+        $supervisor = Olama_Supervision_Employee_Identity::validate_visit_supervisor($visit);
+        if (is_wp_error($supervisor)) {
+            wp_send_json_error($supervisor->get_error_message());
         }
 
         $active_year = Olama_School_Academic::get_active_year();
@@ -405,6 +416,11 @@ class Olama_School_Supervision_Ajax_Handlers
             wp_send_json_error(__('Visit not found.', 'olama-school'));
         }
 
+        $supervisor = Olama_Supervision_Employee_Identity::validate_visit_supervisor($visit);
+        if (is_wp_error($supervisor)) {
+            wp_send_json_error($supervisor->get_error_message());
+        }
+
         $teacher_id = $wpdb->get_var($wpdb->prepare(
             "SELECT ta.teacher_id 
              FROM {$wpdb->prefix}olama_teacher_assignments ta
@@ -505,13 +521,14 @@ class Olama_School_Supervision_Ajax_Handlers
         $visit = $wpdb->get_row($wpdb->prepare(
             "SELECT v.*, s.day_name, s.period_number, s.section_id, s.semester_id, s.subject_id,
                     sec.section_name, sec.academic_year_id, g.grade_name, g.id as grade_id, sub.subject_name,
-                    u.display_name as supervisor_name
+                    COALESCE(u.display_name, employee.full_name) as supervisor_name
              FROM {$wpdb->prefix}olama_supervisor_visits v
              JOIN {$wpdb->prefix}olama_schedule s ON v.schedule_id = s.id
              JOIN {$wpdb->prefix}olama_sections sec ON s.section_id = sec.id
              JOIN {$wpdb->prefix}olama_grades g ON sec.grade_id = g.id
              JOIN {$wpdb->prefix}olama_subjects sub ON s.subject_id = sub.id
-             JOIN {$wpdb->users} u ON v.supervisor_id = u.ID
+             LEFT JOIN {$wpdb->users} u ON v.supervisor_id = u.ID
+             LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON v.supervisor_employee_id = employee.employee_id
              WHERE v.id = %d",
             $visit_id
         ));
@@ -686,13 +703,21 @@ class Olama_School_Supervision_Ajax_Handlers
             wp_send_json_error(__('Missing required fields.', 'olama-school'));
         }
 
+        if (!user_can($supervisor_id, 'olama_access_supervision') || !user_can($supervisor_id, 'olama_access_evaluation')) {
+            wp_send_json_error(__('The selected employee requires both Olama Supervision and Evaluation access.', 'olama-supervision'));
+        }
+        $supervisor = Olama_Supervision_Employee_Identity::get_for_user($supervisor_id, true);
+        if (is_wp_error($supervisor)) {
+            wp_send_json_error($supervisor->get_error_message());
+        }
+
         global $wpdb;
         $table = "{$wpdb->prefix}olama_supervisor_assignments";
 
         // Check if already exists
         $exists = $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM $table WHERE academic_year_id = %d AND semester_id = %d AND supervisor_id = %d AND grade_id = %d AND (subject_id = %d OR (subject_id IS NULL AND %d IS NULL))",
-            $academic_year_id, $semester_id, $supervisor_id, $grade_id, $subject_id, $subject_id
+            "SELECT id FROM $table WHERE academic_year_id = %d AND semester_id = %d AND supervisor_employee_id = %s AND grade_id = %d AND (subject_id = %d OR (subject_id IS NULL AND %d IS NULL))",
+            $academic_year_id, $semester_id, $supervisor['employee_id'], $grade_id, $subject_id, $subject_id
         ));
 
         if ($exists) {
@@ -703,6 +728,7 @@ class Olama_School_Supervision_Ajax_Handlers
             'academic_year_id' => $academic_year_id,
             'semester_id' => $semester_id,
             'supervisor_id' => $supervisor_id,
+            'supervisor_employee_id' => $supervisor['employee_id'],
             'grade_id' => $grade_id,
             'subject_id' => $subject_id
         ]);
