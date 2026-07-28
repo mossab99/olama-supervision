@@ -98,7 +98,7 @@ $existing_visits = $wpdb->get_results($wpdb->prepare(
      FROM {$wpdb->prefix}olama_supervisor_visits v
      JOIN {$wpdb->prefix}olama_schedule s ON v.schedule_id = s.id
      LEFT JOIN {$wpdb->users} u ON v.supervisor_id = u.ID
-     LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON v.supervisor_employee_id = employee.employee_id
+     LEFT JOIN " . olama_core()->read_models()->table('employees') . " employee ON v.supervisor_employee_id = employee.employee_id
      WHERE s.section_id = %d AND s.semester_id = %d
      AND v.visit_date >= %s AND v.visit_date <= %s",
     $selected_section_id,

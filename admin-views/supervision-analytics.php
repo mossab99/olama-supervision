@@ -56,7 +56,7 @@ $supervisor_stats = $wpdb->get_results($wpdb->prepare(
      JOIN {$wpdb->prefix}olama_schedule s ON v.schedule_id = s.id
      JOIN {$wpdb->prefix}olama_sections sec ON s.section_id = sec.id
      LEFT JOIN {$wpdb->users} u ON v.supervisor_id = u.ID
-     LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON v.supervisor_employee_id = employee.employee_id
+     LEFT JOIN " . olama_core()->read_models()->table('employees') . " employee ON v.supervisor_employee_id = employee.employee_id
      WHERE sec.academic_year_id = %d
      GROUP BY v.supervisor_id, v.supervisor_employee_id, u.display_name, employee.full_name
      ORDER BY total_planned DESC",
@@ -74,8 +74,8 @@ $teacher_stats = $wpdb->get_results($wpdb->prepare(
      JOIN {$wpdb->prefix}olama_sections sec ON s.section_id = sec.id
      JOIN {$wpdb->prefix}olama_teacher_assignments ta ON ta.section_id = sec.id AND ta.subject_id = s.subject_id AND ta.academic_year_id = sec.academic_year_id
      LEFT JOIN {$wpdb->users} tu ON ta.teacher_id = tu.ID
-     LEFT JOIN {$wpdb->prefix}olama_core_staff_profiles staff ON ta.teacher_id = staff.user_id
-     LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON staff.employee_id = employee.employee_id
+     LEFT JOIN " . olama_core()->read_models()->table('staff_profiles') . " staff ON ta.teacher_id = staff.user_id
+     LEFT JOIN " . olama_core()->read_models()->table('employees') . " employee ON staff.employee_id = employee.employee_id
      WHERE sec.academic_year_id = %d
      GROUP BY ta.teacher_id, tu.display_name, employee.full_name
      ORDER BY avg_score DESC",

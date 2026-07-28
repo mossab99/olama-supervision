@@ -60,7 +60,7 @@ class Olama_School_Lesson_Planner
                 LEFT JOIN {$wpdb->prefix}olama_grades g ON lp.grade_id = g.id
                 LEFT JOIN {$wpdb->prefix}olama_sections sec ON lp.section_id = sec.id
                 LEFT JOIN {$wpdb->users} u ON lp.teacher_id = u.ID
-                LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON lp.teacher_employee_id = employee.employee_id
+                LEFT JOIN " . olama_core()->read_models()->table('employees') . " employee ON lp.teacher_employee_id = employee.employee_id
                 LEFT JOIN {$wpdb->prefix}olama_curriculum_units cu ON lp.unit_id = cu.id
                 LEFT JOIN {$wpdb->prefix}olama_curriculum_lessons cl ON lp.lesson_id = cl.id
                 WHERE $where_clause
@@ -102,7 +102,7 @@ class Olama_School_Lesson_Planner
                 LEFT JOIN {$wpdb->prefix}olama_grades g ON lp.grade_id = g.id
                 LEFT JOIN {$wpdb->prefix}olama_sections sec ON lp.section_id = sec.id
                 LEFT JOIN {$wpdb->users} u ON lp.teacher_id = u.ID
-                LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON lp.teacher_employee_id = employee.employee_id
+                LEFT JOIN " . olama_core()->read_models()->table('employees') . " employee ON lp.teacher_employee_id = employee.employee_id
                 LEFT JOIN {$wpdb->prefix}olama_curriculum_units cu ON lp.unit_id = cu.id
                 LEFT JOIN {$wpdb->prefix}olama_curriculum_lessons cl ON lp.lesson_id = cl.id
             $where",

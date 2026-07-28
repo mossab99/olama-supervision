@@ -202,7 +202,7 @@ if ($week_range) {
          FROM {$wpdb->prefix}olama_supervisor_visits v
          JOIN {$wpdb->prefix}olama_schedule s ON v.schedule_id = s.id
          LEFT JOIN {$wpdb->users} u ON v.supervisor_id = u.ID
-         LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON v.supervisor_employee_id = employee.employee_id
+         LEFT JOIN " . olama_core()->read_models()->table('employees') . " employee ON v.supervisor_employee_id = employee.employee_id
          WHERE v.visit_date BETWEEN %s AND %s
          GROUP BY s.section_id, v.supervisor_id, v.supervisor_employee_id, u.display_name, employee.full_name
          ORDER BY supervisor_name ASC",
@@ -226,7 +226,7 @@ $assignments_raw = $wpdb->get_results($wpdb->prepare(
     "SELECT a.grade_id, a.subject_id, a.supervisor_id, COALESCE(u.display_name, employee.full_name) as supervisor_name
      FROM {$wpdb->prefix}olama_supervisor_assignments a
      LEFT JOIN {$wpdb->users} u ON a.supervisor_id = u.ID
-     LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON a.supervisor_employee_id = employee.employee_id
+     LEFT JOIN " . olama_core()->read_models()->table('employees') . " employee ON a.supervisor_employee_id = employee.employee_id
      WHERE a.academic_year_id = %d AND a.semester_id = %d",
     $active_year_id, $selected_semester_id
 ));

@@ -118,7 +118,7 @@ final class Olama_Supervision_Employee_Identity {
         }
 
         $identities = $wpdb->prefix . 'olama_user_identities';
-        $staff = $wpdb->prefix . 'olama_core_staff_profiles';
+        $staff = olama_core()->read_models()->table('staff_profiles');
         $teachers = $wpdb->prefix . 'olama_teachers';
         $specs = array(
             array($wpdb->prefix . 'olama_lesson_plans', 'teacher_id', 'teacher_employee_id'),
@@ -181,8 +181,11 @@ final class Olama_Supervision_Employee_Identity {
 
     private static function required_tables_exist() {
         global $wpdb;
-        foreach (array('olama_user_identities', 'olama_core_staff_profiles', 'olama_teachers') as $suffix) {
-            $table = $wpdb->prefix . $suffix;
+        foreach (array(
+            $wpdb->prefix . 'olama_user_identities',
+            olama_core()->read_models()->table('staff_profiles'),
+            $wpdb->prefix . 'olama_teachers',
+        ) as $table) {
             if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
                 return false;
             }

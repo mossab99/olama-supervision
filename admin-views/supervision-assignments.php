@@ -22,7 +22,7 @@ $assignments = $wpdb->get_results($wpdb->prepare(
     "SELECT a.*, COALESCE(u.display_name, employee.full_name) as supervisor_name, g.grade_name, s.subject_name
      FROM {$wpdb->prefix}olama_supervisor_assignments a
      LEFT JOIN {$wpdb->users} u ON a.supervisor_id = u.ID
-     LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON a.supervisor_employee_id = employee.employee_id
+     LEFT JOIN " . olama_core()->read_models()->table('employees') . " employee ON a.supervisor_employee_id = employee.employee_id
      JOIN {$wpdb->prefix}olama_grades g ON a.grade_id = g.id
      LEFT JOIN {$wpdb->prefix}olama_subjects s ON a.subject_id = s.id
      WHERE a.academic_year_id = %d AND a.semester_id = %d

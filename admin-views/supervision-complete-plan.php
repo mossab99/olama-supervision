@@ -102,12 +102,12 @@ $visits = $wpdb->get_results(
      JOIN {$wpdb->prefix}olama_grades g ON sec.grade_id = g.id
      JOIN {$wpdb->prefix}olama_subjects sub ON s.subject_id = sub.id
      LEFT JOIN {$wpdb->users} u ON v.supervisor_id = u.ID
-     LEFT JOIN {$wpdb->prefix}olama_core_employees supervisor_employee ON v.supervisor_employee_id = supervisor_employee.employee_id
+     LEFT JOIN " . olama_core()->read_models()->table('employees') . " supervisor_employee ON v.supervisor_employee_id = supervisor_employee.employee_id
      LEFT JOIN {$wpdb->prefix}olama_ev_records e ON e.related_entity_id = v.id AND e.related_entity_type = 'supervisor_visit'
      LEFT JOIN {$wpdb->prefix}olama_teacher_assignments ta ON ta.section_id = sec.id AND ta.subject_id = s.subject_id AND ta.academic_year_id = sec.academic_year_id
      LEFT JOIN {$wpdb->users} tu ON ta.teacher_id = tu.ID
-     LEFT JOIN {$wpdb->prefix}olama_core_staff_profiles teacher_staff ON ta.teacher_id = teacher_staff.user_id
-     LEFT JOIN {$wpdb->prefix}olama_core_employees teacher_employee ON teacher_staff.employee_id = teacher_employee.employee_id
+     LEFT JOIN " . olama_core()->read_models()->table('staff_profiles') . " teacher_staff ON ta.teacher_id = teacher_staff.user_id
+     LEFT JOIN " . olama_core()->read_models()->table('employees') . " teacher_employee ON teacher_staff.employee_id = teacher_employee.employee_id
      WHERE {$where_sql}
      ORDER BY v.visit_date DESC"
 );

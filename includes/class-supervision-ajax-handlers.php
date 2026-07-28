@@ -528,7 +528,7 @@ class Olama_School_Supervision_Ajax_Handlers
              JOIN {$wpdb->prefix}olama_grades g ON sec.grade_id = g.id
              JOIN {$wpdb->prefix}olama_subjects sub ON s.subject_id = sub.id
              LEFT JOIN {$wpdb->users} u ON v.supervisor_id = u.ID
-             LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON v.supervisor_employee_id = employee.employee_id
+             LEFT JOIN " . olama_core()->read_models()->table('employees') . " employee ON v.supervisor_employee_id = employee.employee_id
              WHERE v.id = %d",
             $visit_id
         ));

@@ -106,7 +106,7 @@ class SupervisorVisitService
              JOIN {$wpdb->prefix}olama_sections sec ON s.section_id = sec.id
              JOIN {$wpdb->prefix}olama_grades g ON sec.grade_id = g.id
              LEFT JOIN {$wpdb->users} u ON v.supervisor_id = u.ID
-             LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON v.supervisor_employee_id = employee.employee_id
+             LEFT JOIN " . olama_core()->read_models()->table('employees') . " employee ON v.supervisor_employee_id = employee.employee_id
              JOIN {$wpdb->prefix}olama_teacher_assignments ta ON (s.section_id = ta.section_id AND s.subject_id = ta.subject_id AND ta.academic_year_id = sec.academic_year_id)
              WHERE ta.teacher_id = %d AND v.status = 'planned' AND v.visit_date >= CURDATE()
              ORDER BY v.visit_date ASC
@@ -137,7 +137,7 @@ class SupervisorVisitService
              JOIN {$wpdb->prefix}olama_sections sec ON s.section_id = sec.id
              JOIN {$wpdb->prefix}olama_grades g ON sec.grade_id = g.id
              LEFT JOIN {$wpdb->users} u ON v.supervisor_id = u.ID
-             LEFT JOIN {$wpdb->prefix}olama_core_employees employee ON v.supervisor_employee_id = employee.employee_id
+             LEFT JOIN " . olama_core()->read_models()->table('employees') . " employee ON v.supervisor_employee_id = employee.employee_id
              JOIN {$wpdb->prefix}olama_teacher_assignments ta ON (s.section_id = ta.section_id AND s.subject_id = ta.subject_id AND ta.academic_year_id = sec.academic_year_id)
              WHERE ta.teacher_id = %d AND v.status = 'completed'
              ORDER BY v.visit_date DESC
