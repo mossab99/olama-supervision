@@ -13,6 +13,14 @@ $active_semester = Olama_School_Academic::get_active_semester($active_year_id);
 $selected_semester_id = $active_semester ? intval($active_semester->id) : ($semesters[0]->id ?? 0);
 
 $grades = Olama_School_Grade::get_grades();
+$subjects = array_map(static function ($subject) {
+    return array(
+        'id' => (int) $subject->id,
+        'grade_id' => (int) $subject->grade_id,
+        'subject_name' => $subject->subject_name,
+        'core_subject_id' => $subject->core_subject_id ?? '',
+    );
+}, Olama_School_Subject::get_subjects() ?: array());
 
 // Require both an Olama Users capability and an active Core employee identity.
 $supervisors = Olama_Supervision_Employee_Identity::get_eligible_users(array('olama_access_supervision', 'olama_access_evaluation'));
@@ -23,7 +31,7 @@ $assignments = $wpdb->get_results($wpdb->prepare(
      FROM {$wpdb->prefix}olama_supervisor_assignments a
      LEFT JOIN {$wpdb->users} u ON a.supervisor_id = u.ID
      LEFT JOIN " . olama_core()->read_models()->table('employees') . " employee ON a.supervisor_employee_id = employee.employee_id
-     JOIN {$wpdb->prefix}olama_grades g ON a.grade_id = g.id
+     LEFT JOIN {$wpdb->prefix}olama_grades g ON a.grade_id = g.id
      LEFT JOIN {$wpdb->prefix}olama_subjects s ON a.subject_id = s.id
      WHERE a.academic_year_id = %d AND a.semester_id = %d
      ORDER BY g.grade_name, supervisor_name",
@@ -66,6 +74,7 @@ $assignments = $wpdb->get_results($wpdb->prepare(
                     <label style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;"><?php _e('Grade', 'olama-school'); ?></label>
                     <select name="grade_id" id="assignment-grade-select" required style="width: 100%;">
                         <option value=""><?php _e('-- Select Grade --', 'olama-school'); ?></option>
+                        <option value="0"><?php esc_html_e('All Grades', 'olama-supervision'); ?></option>
                         <?php foreach ($grades as $g): ?>
                             <option value="<?php echo $g->id; ?>"><?php echo esc_html($g->grade_name); ?></option>
                         <?php endforeach; ?>
@@ -77,7 +86,7 @@ $assignments = $wpdb->get_results($wpdb->prepare(
                     <select name="subject_id" id="assignment-subject-select" style="width: 100%;">
                         <option value=""><?php _e('-- All Subjects --', 'olama-school'); ?></option>
                     </select>
-                    <p style="font-size: 11px; color: #94a3b8; margin-top: 5px;"><?php _e('Leave empty to assign to all subjects in this grade.', 'olama-school'); ?></p>
+                    <p style="font-size: 11px; color: #94a3b8; margin-top: 5px;"><?php _e('Leave empty to assign all subjects in the selected grade scope.', 'olama-school'); ?></p>
                 </div>
 
                 <button type="submit" class="button button-primary button-large" style="width: 100%; height: 45px; background: #6366f1; border-color: #6366f1;">
@@ -109,7 +118,7 @@ $assignments = $wpdb->get_results($wpdb->prepare(
                         <?php foreach ($assignments as $a): ?>
                             <tr>
                                 <td style="font-weight: 600; color: #1e293b;"><?php echo esc_html($a->supervisor_name); ?></td>
-                                <td><?php echo esc_html($a->grade_name); ?></td>
+                                <td><?php echo esc_html((int) $a->grade_id === 0 ? __('All Grades', 'olama-supervision') : $a->grade_name); ?></td>
                                 <td>
                                     <?php if ($a->subject_id): ?>
                                         <span style="background: #f1f5f9; padding: 3px 8px; border-radius: 4px; font-size: 12px;"><?php echo esc_html($a->subject_name); ?></span>
@@ -139,34 +148,32 @@ $assignments = $wpdb->get_results($wpdb->prepare(
 
 <script>
     jQuery(document).ready(function($) {
-        // Dynamic subjects based on grade
-        $('#assignment-grade-select').on('change', function() {
-            const gradeId = $(this).val();
-            const subjectSelect = $('#assignment-subject-select');
-            
-            if (!gradeId) {
-                subjectSelect.html('<option value=""><?php _e('-- All Subjects --', 'olama-school'); ?></option>');
-                return;
-            }
+        const subjects = <?php echo wp_json_encode($subjects, JSON_HEX_TAG); ?>;
+        const gradeSelect = $('#assignment-grade-select');
+        const subjectSelect = $('#assignment-subject-select');
 
-            subjectSelect.html('<option value=""><?php _e('Loading subjects...', 'olama-school'); ?></option>');
-
-            $.post(ajaxurl, {
-                action: 'olama_get_subjects',
-                grade_id: gradeId,
-                nonce: '<?php echo wp_create_nonce('olama_admin_nonce'); ?>'
-            }, function(res) {
-                if (res.success) {
-                    let html = '<option value=""><?php _e('-- All Subjects --', 'olama-school'); ?></option>';
-                    res.data.forEach(function(s) {
-                        html += `<option value="${s.id}">${s.subject_name}</option>`;
-                    });
-                    subjectSelect.html(html);
-                } else {
-                    subjectSelect.html('<option value=""><?php _e('Error loading subjects', 'olama-school'); ?></option>');
+        function updateSubjects() {
+            const gradeId = gradeSelect.val();
+            const seen = new Set();
+            subjectSelect.find('option:not(:first)').remove();
+            subjects.forEach(function(subject) {
+                if (!gradeId || (gradeId !== '0' && String(subject.grade_id) !== gradeId)) {
+                    return;
                 }
+                if (gradeId === '0') {
+                    const key = subject.core_subject_id ? 'core:' + subject.core_subject_id : 'name:' + subject.subject_name;
+                    if (seen.has(key)) {
+                        return;
+                    }
+                    seen.add(key);
+                }
+                subjectSelect.append(new Option(subject.subject_name, subject.id));
             });
-        });
+            subjectSelect.val('');
+        }
+
+        gradeSelect.on('change', updateSubjects);
+        updateSubjects();
 
         // Add Assignment
         $('#olama-add-assignment-form').on('submit', function(e) {

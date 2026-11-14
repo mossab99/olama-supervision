@@ -223,11 +223,21 @@ foreach ($visit_counts as $vc) {
 
 // Fetch Assignments for this semester
 $assignments_raw = $wpdb->get_results($wpdb->prepare(
-    "SELECT a.grade_id, a.subject_id, a.supervisor_id, COALESCE(u.display_name, employee.full_name) as supervisor_name
+    "SELECT g.id AS grade_id, COALESCE(u.display_name, employee.full_name) as supervisor_name
      FROM {$wpdb->prefix}olama_supervisor_assignments a
+     JOIN {$wpdb->prefix}olama_grades g ON a.grade_id = g.id OR a.grade_id = 0
+     LEFT JOIN {$wpdb->prefix}olama_subjects assigned_subject ON assigned_subject.id = a.subject_id
      LEFT JOIN {$wpdb->users} u ON a.supervisor_id = u.ID
      LEFT JOIN " . olama_core()->read_models()->table('employees') . " employee ON a.supervisor_employee_id = employee.employee_id
-     WHERE a.academic_year_id = %d AND a.semester_id = %d",
+     WHERE a.academic_year_id = %d AND a.semester_id = %d
+       AND (a.grade_id <> 0 OR a.subject_id IS NULL OR EXISTS (
+           SELECT 1 FROM {$wpdb->prefix}olama_subjects grade_subject
+           WHERE grade_subject.grade_id = g.id
+             AND (grade_subject.core_subject_id = NULLIF(assigned_subject.core_subject_id, '')
+                  OR (NULLIF(assigned_subject.core_subject_id, '') IS NULL
+                      AND NULLIF(grade_subject.core_subject_id, '') IS NULL
+                      AND grade_subject.subject_name = assigned_subject.subject_name))
+       ))",
     $active_year_id, $selected_semester_id
 ));
 

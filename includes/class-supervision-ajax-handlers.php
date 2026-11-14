@@ -694,12 +694,12 @@ class Olama_School_Supervision_Ajax_Handlers
         }
 
         $supervisor_id = intval($_POST['supervisor_id']);
-        $grade_id = intval($_POST['grade_id']);
+        $grade_id = filter_var($_POST['grade_id'] ?? '', FILTER_VALIDATE_INT, array('options' => array('min_range' => 0)));
         $subject_id = !empty($_POST['subject_id']) ? intval($_POST['subject_id']) : null;
         $academic_year_id = intval($_POST['academic_year_id']);
         $semester_id = intval($_POST['semester_id']);
 
-        if (!$supervisor_id || !$grade_id || !$academic_year_id || !$semester_id) {
+        if (!$supervisor_id || false === $grade_id || !$academic_year_id || !$semester_id) {
             wp_send_json_error(__('Missing required fields.', 'olama-school'));
         }
 
@@ -714,11 +714,35 @@ class Olama_School_Supervision_Ajax_Handlers
         global $wpdb;
         $table = "{$wpdb->prefix}olama_supervisor_assignments";
 
-        // Check if already exists
+        $subject = null;
+        if (null !== $subject_id) {
+            $subject = $wpdb->get_row($wpdb->prepare(
+                "SELECT id, grade_id, core_subject_id, subject_name FROM {$wpdb->prefix}olama_subjects WHERE id = %d",
+                $subject_id
+            ));
+            if (!$subject || ($grade_id && (int) $subject->grade_id !== $grade_id)) {
+                wp_send_json_error(__('Select a subject in the selected grade scope.', 'olama-supervision'));
+            }
+        }
+
+        $subject_match = 'a.subject_id IS NULL';
+        if ($subject) {
+            if ($grade_id) {
+                $subject_match = $wpdb->prepare('a.subject_id = %d', $subject_id);
+            } elseif (!empty($subject->core_subject_id)) {
+                $subject_match = $wpdb->prepare('s.core_subject_id = %s', $subject->core_subject_id);
+            } else {
+                $subject_match = $wpdb->prepare("(s.core_subject_id IS NULL OR s.core_subject_id = '') AND s.subject_name = %s", $subject->subject_name);
+            }
+        }
+
         $exists = $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM $table WHERE academic_year_id = %d AND semester_id = %d AND supervisor_employee_id = %s AND grade_id = %d AND (subject_id = %d OR (subject_id IS NULL AND %d IS NULL))",
-            $academic_year_id, $semester_id, $supervisor['employee_id'], $grade_id, $subject_id, $subject_id
-        ));
+            "SELECT a.id FROM $table a
+             LEFT JOIN {$wpdb->prefix}olama_subjects s ON s.id = a.subject_id
+             WHERE a.academic_year_id = %d AND a.semester_id = %d
+               AND a.supervisor_employee_id = %s AND a.grade_id = %d",
+            $academic_year_id, $semester_id, $supervisor['employee_id'], $grade_id
+        ) . " AND $subject_match");
 
         if ($exists) {
             wp_send_json_error(__('Assignment already exists.', 'olama-school'));
