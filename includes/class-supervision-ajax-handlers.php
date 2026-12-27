@@ -106,7 +106,7 @@ class Olama_School_Supervision_Ajax_Handlers
     {
         check_ajax_referer('olama_delete_visit_nonce', 'nonce');
 
-        if (!Olama_School_Permissions::can('olama_access_supervision')) {
+        if (!Olama_School_Permissions::can('olama_manage_supervision_plan')) {
             wp_send_json_error(__('Unauthorized.', 'olama-school'));
         }
 
@@ -141,7 +141,7 @@ class Olama_School_Supervision_Ajax_Handlers
     {
         check_ajax_referer('olama_admin_nonce', 'nonce');
 
-        if (!Olama_School_Permissions::can('olama_access_evaluation')) {
+        if (!Olama_School_Permissions::can('olama_complete_supervision_plan')) {
             wp_send_json_error(__('Unauthorized.', 'olama-school'));
         }
 
@@ -384,7 +384,7 @@ class Olama_School_Supervision_Ajax_Handlers
     {
         check_ajax_referer('olama_admin_nonce', 'nonce');
 
-        if (!Olama_School_Permissions::can('olama_access_evaluation')) {
+        if (!Olama_School_Permissions::can('olama_complete_supervision_plan')) {
             wp_send_json_error(__('Unauthorized.', 'olama-school'));
         }
 
@@ -689,7 +689,7 @@ class Olama_School_Supervision_Ajax_Handlers
     public function save_supervisor_assignment() {
         check_ajax_referer('olama_admin_nonce', 'nonce');
 
-        if (!Olama_School_Permissions::can('olama_manage_supervision_plan')) {
+        if (!Olama_School_Permissions::can('olama_assign_supervisor')) {
             wp_send_json_error(__('Unauthorized.', 'olama-school'));
         }
 
@@ -770,7 +770,7 @@ class Olama_School_Supervision_Ajax_Handlers
     public function delete_supervisor_assignment() {
         check_ajax_referer('olama_admin_nonce', 'nonce');
 
-        if (!Olama_School_Permissions::can('olama_manage_supervision_plan')) {
+        if (!Olama_School_Permissions::can('olama_assign_supervisor')) {
             wp_send_json_error(__('Unauthorized.', 'olama-school'));
         }
 

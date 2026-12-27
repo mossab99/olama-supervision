@@ -117,9 +117,11 @@ final class Olama_Supervision_Plugin {
                 array(
                     'id' => 'olama_supervision.visits',
                     'type' => 'submenu',
-                    'label' => __('Visits and Assignments', 'olama-supervision'),
+                    'label' => __('Plan Visit', 'olama-supervision'),
                     'capability' => 'olama_manage_supervision_plan',
                 ),
+                array('id' => 'olama_supervision.complete', 'type' => 'tab', 'label' => __('Complete Plan', 'olama-supervision'), 'capability' => 'olama_complete_supervision_plan'),
+                array('id' => 'olama_supervision.assignments', 'type' => 'tab', 'label' => __('Assign Supervisor', 'olama-supervision'), 'capability' => 'olama_assign_supervisor'),
                 array(
                     'id' => 'olama_supervision.reports',
                     'type' => 'submenu',
@@ -167,8 +169,8 @@ final class Olama_Supervision_Plugin {
             'primary_url' => admin_url('admin.php?page=olama-supervision'),
             'submenus' => array(
                 array('id' => 'supervision.plan', 'label' => __('Plan Visit', 'olama-supervision'), 'icon' => 'dashicons-calendar-alt', 'url' => admin_url('admin.php?page=olama-supervision&tab=plan_visit'), 'capability' => 'olama_manage_supervision_plan', 'color' => '#4f46e5'),
-                array('id' => 'supervision.complete', 'label' => __('Complete Plan', 'olama-supervision'), 'icon' => 'dashicons-yes-alt', 'url' => admin_url('admin.php?page=olama-supervision&tab=complete_plan'), 'capability' => 'olama_manage_supervision_plan', 'color' => '#4f46e5'),
-                array('id' => 'supervision.assignments', 'label' => __('Assign Supervisor', 'olama-supervision'), 'icon' => 'dashicons-groups', 'url' => admin_url('admin.php?page=olama-supervision&tab=assignments'), 'capability' => 'olama_manage_supervision_plan', 'color' => '#4f46e5'),
+                array('id' => 'supervision.complete', 'label' => __('Complete Plan', 'olama-supervision'), 'icon' => 'dashicons-yes-alt', 'url' => admin_url('admin.php?page=olama-supervision&tab=complete_plan'), 'capability' => 'olama_complete_supervision_plan', 'color' => '#4f46e5'),
+                array('id' => 'supervision.assignments', 'label' => __('Assign Supervisor', 'olama-supervision'), 'icon' => 'dashicons-groups', 'url' => admin_url('admin.php?page=olama-supervision&tab=assignments'), 'capability' => 'olama_assign_supervisor', 'color' => '#4f46e5'),
                 array('id' => 'supervision.reports', 'label' => __('Reports', 'olama-supervision'), 'icon' => 'dashicons-chart-bar', 'url' => admin_url('admin.php?page=olama-supervision&tab=reports'), 'capability' => 'olama_view_supervision_reports', 'color' => '#4f46e5'),
                 array('id' => 'supervision.analytics', 'label' => __('Analytics', 'olama-supervision'), 'icon' => 'dashicons-chart-area', 'url' => admin_url('admin.php?page=olama-supervision&tab=analytics'), 'capability' => 'olama_view_supervision_analytics', 'color' => '#4f46e5'),
                 array('id' => 'supervision.lesson-planner', 'label' => __('Lesson Planner', 'olama-supervision'), 'icon' => 'dashicons-welcome-write-blog', 'url' => admin_url('admin.php?page=olama-supervision&tab=lesson_planner'), 'capability' => 'olama_manage_lesson_planner', 'color' => '#4f46e5'),

@@ -58,8 +58,8 @@ class Olama_Supervision_Admin extends Olama_School_Admin {
     public function render_page() {
         $tabs_config = array(
             'plan_visit' => array('label' => __('Plan Visit', 'olama-supervision'), 'cap' => 'olama_manage_supervision_plan'),
-            'complete_plan' => array('label' => __('Complete Plan', 'olama-supervision'), 'cap' => 'olama_manage_supervision_plan'),
-            'assignments' => array('label' => __('Assign Supervisor', 'olama-supervision'), 'cap' => 'olama_manage_supervision_plan'),
+            'complete_plan' => array('label' => __('Complete Plan', 'olama-supervision'), 'cap' => 'olama_complete_supervision_plan'),
+            'assignments' => array('label' => __('Assign Supervisor', 'olama-supervision'), 'cap' => 'olama_assign_supervisor'),
             'reports' => array('label' => __('Reports', 'olama-supervision'), 'cap' => 'olama_view_supervision_reports'),
             'analytics' => array('label' => __('Analytics', 'olama-supervision'), 'cap' => 'olama_view_supervision_analytics'),
             'lesson_planner' => array('label' => Olama_School_Helpers::translate('Lesson Planner'), 'cap' => 'olama_manage_lesson_planner'),
